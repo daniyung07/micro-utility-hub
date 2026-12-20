@@ -14,7 +14,7 @@
                 {{ form.username.label(class="form-label") }}
                 {{ form.username(class="form-input", placeholder="Choose a username (e.g. alexsmith)", autocomplete="username") }}
                 {% for error in form.username.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -22,7 +22,7 @@
                 {{ form.email.label(class="form-label") }}
                 {{ form.email(class="form-input", placeholder="name@example.com", autocomplete="email") }}
                 {% for error in form.email.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -38,7 +38,7 @@
                 </div>
                 <span id="password-strength-text" style="font-size: 0.8rem; margin-top: 4px; display: block; font-weight: 500;"></span>
                 {% for error in form.password.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -49,7 +49,7 @@
                     <button type="button" class="password-toggle" data-target="confirm-password-field" aria-label="Toggle password visibility">👁️</button>
                 </div>
                 {% for error in form.confirm_password.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 

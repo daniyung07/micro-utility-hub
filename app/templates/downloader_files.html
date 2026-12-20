@@ -1,0 +1,74 @@
+<!--downloader_files.html-->
+
+{% extends "base.html" %}
+
+{% block title %}My Downloads{% endblock %}
+
+{% block content %}
+    <section class="downloads-container">
+        <div class="index-header-bar">
+            <div>
+                <h1>My Saved Media</h1>
+                <p>Manage and download videos and audio files stored privately in your hub account.</p>
+            </div>
+            <a href="{{ url_for('downloader.download') }}" class="form-create">+ New Download</a>
+        </div>
+        <hr>
+
+        {% if files %}
+            <div class="table-responsive">
+                <table class="downloads-table">
+                    <caption>Files stored in your private storage</caption>
+                    <thead>
+                        <tr>
+                            <th class="filename-col">Filename</th>
+                            <th class="size-col">Size</th>
+                            <th class="actions-col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for file in files %}
+                        <tr>
+                            <td class="filename-cell">
+                                <span class="file-type-icon" aria-hidden="true">{{ '🎵' if file.is_audio else '🎬' }}</span>
+                                <span>{{ file.name }}</span>
+                            </td>
+                            <td class="size-cell">
+                                {{ file.size_mb }} MB
+                            </td>
+                            <td class="actions-col">
+                                <div class="table-action-group">
+                                    <a href="{{ url_for('downloader.get_file', filename=file.name) }}" class="btn btn-secondary btn-compact">
+                                        💾 Save
+                                    </a>
+                                    <form action="{{ url_for('downloader.delete_file', filename=file.name) }}" method="POST" class="inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit"
+                                                onclick="return confirm('Permanently delete this file?')"
+                                                class="delete-btn">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state-card">
+                <div class="empty-emoji" aria-hidden="true">📦</div>
+                <h3>No Saved Files Yet</h3>
+                <p>You haven't stored any downloaded media on this server yet.</p>
+                <a href="{{ url_for('downloader.download') }}" class="btn btn-primary">
+                    Start a Download Now &rarr;
+                </a>
+            </div>
+        {% endif %}
+
+        <p class="back-link-row">
+            <a href="{{ url_for('downloader.download') }}" class="btn btn-secondary">&larr; Back to Downloader</a>
+        </p>
+    </section>
+{% endblock %}

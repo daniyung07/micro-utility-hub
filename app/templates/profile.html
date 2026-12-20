@@ -24,7 +24,7 @@
                 {{ form.username.label(class="form-label") }}
                 {{ form.username(class="form-input", placeholder="Your username", value=current_user.username) }}
                 {% for error in form.username.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -32,7 +32,7 @@
                 {{ form.email.label(class="form-label") }}
                 {{ form.email(class="form-input", placeholder="name@example.com", value=current_user.email) }}
                 {% for error in form.email.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -40,7 +40,7 @@
                 {{ form.country.label(class="form-label") }}
                 {{ form.country(class="form-input", placeholder="e.g. United States, Germany, Japan", value=current_user.country or '') }}
                 {% for error in form.country.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -48,7 +48,7 @@
                 {{ form.state.label(class="form-label") }}
                 {{ form.state(class="form-input", placeholder="e.g. California, Bavaria, Tokyo", value=current_user.state or '') }}
                 {% for error in form.state.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -85,9 +85,4 @@
             </div>
         </div>
     </div>
-{% endblock %}
-
-{% block scripts %}
-    {# Ensure app.js (which contains cropper logic) is loaded #}
-    <script type="module" src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 {% endblock %}

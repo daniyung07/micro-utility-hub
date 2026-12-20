@@ -1,73 +1,51 @@
-//app.js
+// app.js - Shared UI, navigation, forms, parallax, and image cropper logic
 
-// ===================================================================
-// 1. UTILITY FUNCTIONS
-// ===================================================================
-
-/**
- * Toggles the mobile menu and hamburger state.
- * @param {HTMLElement} hamburger
- * @param {HTMLElement} mobileNavOverlay
- * @param {boolean} [isActive=undefined] - Force a state (true for active, false for closed).
- */
 function toggleMobileMenu(hamburger, mobileNavOverlay, isActive) {
     if (!hamburger || !mobileNavOverlay) return;
 
-    // Determine the target state
     const shouldBeActive = isActive !== undefined ? isActive : !hamburger.classList.contains('active');
-
     hamburger.classList.toggle('active', shouldBeActive);
     mobileNavOverlay.classList.toggle('active', shouldBeActive);
     document.body.classList.toggle('no-scroll', shouldBeActive);
-    hamburger.setAttribute('aria-expanded', shouldBeActive);
+    hamburger.setAttribute('aria-expanded', String(shouldBeActive));
 }
 
-/**
- * Closes the mobile menu and resets states.
- * @param {HTMLElement} hamburger
- * @param {HTMLElement} mobileNavOverlay
- */
 function closeMobileMenu(hamburger, mobileNavOverlay) {
     toggleMobileMenu(hamburger, mobileNavOverlay, false);
-    // Explicitly focus the hamburger after closing via ESC/link click
     hamburger?.focus();
 }
 
-/**
- * Sets up the loading animation on form submission AND submits the form.
- * @param {HTMLFormElement} form
- */
 function setupSubmitAnimation(form) {
     if (!form) return;
-    const submitButton = form.querySelector('button[type="submit"]');
+    const submitButton = form.querySelector('button[type="submit"], input[type="submit"]');
     if (!submitButton) return;
 
-    form.addEventListener('submit', (e) => {
-        // Only proceed if form validation passes
-        if (form.checkValidity()) {
-            e.preventDefault();
+    const originalLabel = submitButton.tagName === 'BUTTON' ? submitButton.innerHTML : submitButton.value;
 
-            // Show loading state
-            submitButton.innerHTML = '';
-            submitButton.disabled = true;
-            submitButton.classList.add('loading');
-
-            // Set a short delay for spinner visibility, then submit
-            setTimeout(() => {
-                form.submit();
-            }, 500);
+    const resetButton = () => {
+        submitButton.disabled = false;
+        submitButton.classList.remove('loading');
+        if (submitButton.tagName === 'BUTTON') {
+            submitButton.innerHTML = originalLabel;
+        } else {
+            submitButton.value = originalLabel;
         }
+    };
+
+    form.addEventListener('submit', () => {
+        if (!form.checkValidity()) return;
+        submitButton.disabled = true;
+        submitButton.classList.add('loading');
+        if (submitButton.tagName === 'BUTTON') {
+            submitButton.innerHTML = '';
+        }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) resetButton();
     });
 }
 
-
-// ===================================================================
-// 2. MODULE INITIALIZATION FUNCTIONS
-// ===================================================================
-
-/**
- * Initializes the header and mobile menu logic.
- */
 function initMenu() {
     const hamburger = document.querySelector('.hamburger');
     const mobileNavOverlay = document.querySelector('#mobile-nav-overlay');
@@ -78,30 +56,28 @@ function initMenu() {
     const menuLinks = Array.from(mobileNavOverlay.querySelectorAll('a'));
     let currentIndex = -1;
 
-    // 2.1. Toggle menu on click
     hamburger.addEventListener('click', () => {
         const wasActive = hamburger.classList.contains('active');
         toggleMobileMenu(hamburger, mobileNavOverlay);
 
-        if (!wasActive) { // If opening
+        if (!wasActive) {
             currentIndex = 0;
             menuLinks[currentIndex]?.focus();
-        } else { // If closing
+        } else {
             hamburger.focus();
         }
     });
 
-    // 2.2. Close menu on overlay link click or background click
     mobileNavOverlay.addEventListener('click', (e) => {
         if (e.target.closest('a') || e.target === mobileNavOverlay) {
             closeMobileMenu(hamburger, mobileNavOverlay);
         }
     });
 
-    // 2.3. Keyboard Accessibility (ESC to close, Arrow keys for navigation)
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && mobileNavOverlay.classList.contains('active')) {
             closeMobileMenu(hamburger, mobileNavOverlay);
+            return;
         }
 
         if (!mobileNavOverlay.classList.contains('active') || menuLinks.length === 0) return;
@@ -117,14 +93,12 @@ function initMenu() {
         }
     });
 
-    // 2.4. Scroll-Triggered Hamburger (fixed on scroll)
     if (appHeader) {
         let headerHeight = appHeader.offsetHeight;
         let isHamburgerFixed = false;
 
         const toggleFixedHamburger = () => {
             const scrolledDown = window.scrollY > headerHeight;
-
             if (scrolledDown && !isHamburgerFixed) {
                 hamburger.classList.add('fixed-on-scroll');
                 isHamburgerFixed = true;
@@ -135,7 +109,7 @@ function initMenu() {
         };
 
         toggleFixedHamburger();
-        window.addEventListener('scroll', toggleFixedHamburger);
+        window.addEventListener('scroll', toggleFixedHamburger, { passive: true });
         window.addEventListener('resize', () => {
             headerHeight = appHeader.offsetHeight;
             toggleFixedHamburger();
@@ -143,54 +117,129 @@ function initMenu() {
     }
 }
 
-
-/**
- * Initializes form submission animations for specific forms.
- */
 function initForms() {
     const formsToAnimate = [
-        document.querySelector('form[action$="/shortener/create"]'),
-        document.querySelector('form[action$="/tasks/new"]')
-    ].filter(form => form !== null);
+        document.querySelector('form[action$="/links/create"]'),
+        document.querySelector('form[action$="/tasks/new"]'),
+        document.querySelector('#downloader-fetch-form'),
+    ].filter(Boolean);
 
     formsToAnimate.forEach(setupSubmitAnimation);
 }
 
-/**
- * Initializes smooth scrolling for anchor links within the app.
- */
 function initSmoothScroll() {
     document.addEventListener('click', (e) => {
         const anchor = e.target.closest('nav a, #mobile-nav-overlay a');
         const href = anchor?.getAttribute('href');
-
-        if (href?.startsWith('#')) {
-            e.preventDefault();
+        if (href && href.length > 1 && href.startsWith('#')) {
             const target = document.querySelector(href);
             if (target) {
+                e.preventDefault();
                 target.scrollIntoView({ behavior: 'smooth' });
             }
         }
     });
 }
 
-/**
- * Initializes the image cropping modal logic using the Cropper library.
- */
+function initParallax() {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const layers = Array.from(document.querySelectorAll('.parallax-layer'));
+    const cards = Array.from(document.querySelectorAll('[data-parallax-card]'));
+
+    if (layers.length > 0) {
+        let mouseX = 0;
+        let mouseY = 0;
+        let scrollY = window.scrollY || 0;
+        let rafPending = false;
+
+        const renderLayers = () => {
+            rafPending = false;
+            layers.forEach((layer) => {
+                const speed = parseFloat(layer.dataset.parallaxSpeed || '0.1');
+                const depth = parseFloat(layer.dataset.parallaxDepth || '12');
+                const translateY = -(scrollY * speed) + mouseY * depth;
+                const translateX = mouseX * depth;
+                layer.style.transform = `translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0)`;
+            });
+        };
+
+        const scheduleRender = () => {
+            if (!rafPending) {
+                rafPending = true;
+                window.requestAnimationFrame(renderLayers);
+            }
+        };
+
+        window.addEventListener('scroll', () => {
+            scrollY = window.scrollY || 0;
+            scheduleRender();
+        }, { passive: true });
+
+        window.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            scheduleRender();
+        }, { passive: true });
+
+        renderLayers();
+    }
+
+    cards.forEach((card) => {
+        const media = card.querySelector('.parallax-hero-media');
+        const isTiltCard = card.classList.contains('module-card-tilt');
+
+        card.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const rect = card.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / rect.width - 0.5;
+            const relY = (e.clientY - rect.top) / rect.height - 0.5;
+
+            if (media) {
+                media.style.transform = `scale(1.06) translate3d(${(-relX * 18).toFixed(1)}px, ${(-relY * 14).toFixed(1)}px, 0)`;
+            }
+            if (isTiltCard) {
+                const rotY = (relX * 5).toFixed(2);
+                const rotX = (-relY * 5).toFixed(2);
+                card.style.transform = `perspective(700px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px)`;
+            }
+        });
+
+        card.addEventListener('pointerleave', () => {
+            if (media) {
+                media.style.transform = '';
+            }
+            if (isTiltCard) {
+                card.style.transform = '';
+            }
+        });
+    });
+}
+
+function parseAspectRatio(value) {
+    if (!value || value === 'NaN') return NaN;
+    if (value.includes('/')) {
+        const [num, den] = value.split('/').map(Number);
+        return den ? num / den : 1;
+    }
+    const parsed = parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 1;
+}
+
 function initCropper() {
     const Cropper = window.Cropper;
-
     const imageUploadInput = document.getElementById('image-upload-input');
     const imageToCrop = document.getElementById('image-to-crop');
     const croppedDataInput = document.getElementById('cropped-image-data-uri');
     const cropModal = document.getElementById('crop-modal');
     const saveCropButton = document.querySelector('#crop-modal button[data-action="save"]');
     const cancelCropButton = document.querySelector('#crop-modal button[data-action="cancel"]');
+    const aspectRatioSelect = document.getElementById('aspect-ratio-select');
     const cropperControls = document.querySelector('.cropper-controls');
 
-    if (!imageUploadInput || typeof Cropper === 'undefined') {
-        return;
-    }
+    if (!imageUploadInput || typeof Cropper === 'undefined') return;
 
     let cropperInstance = null;
 
@@ -202,7 +251,7 @@ function initCropper() {
     };
 
     const hideModal = () => {
-        if (cropModal) cropModal.classList.remove('active');
+        cropModal?.classList.remove('active');
         destroyCropper();
     };
 
@@ -211,84 +260,69 @@ function initCropper() {
         if (!file) return;
 
         const reader = new FileReader();
-        reader.onload = ev => {
-            if (imageToCrop && cropModal && cropperControls) {
-                imageToCrop.src = ev.target?.result;
-                cropModal.classList.add('active');
-                cropperControls.style.display = 'flex';
+        reader.onload = (ev) => {
+            if (!imageToCrop || !cropModal || !cropperControls) return;
+            imageToCrop.src = ev.target?.result;
+            cropModal.classList.add('active');
+            cropperControls.style.display = 'flex';
 
-                destroyCropper();
-                try {
-                    cropperInstance = new Cropper(imageToCrop, {
-                        aspectRatio: 1,
-                        viewMode: 1,
-                        responsive: true,
-                        minCropBoxWidth: 100,
-                        ready() {}
-                    });
-                } catch (error) {
-                    console.error('Error initializing Cropper:', error);
-                    hideModal();
-                }
-            } else {
-                console.error('Cropper modal elements not found.');
+            destroyCropper();
+            try {
+                const initialRatio = parseAspectRatio(aspectRatioSelect?.value || '1');
+                cropperInstance = new Cropper(imageToCrop, {
+                    aspectRatio: initialRatio,
+                    viewMode: 1,
+                    responsive: true,
+                    minCropBoxWidth: 100,
+                });
+            } catch (error) {
+                console.error('Error initializing Cropper:', error);
+                hideModal();
             }
         };
         reader.onerror = (err) => {
-             console.error('FileReader error:', err);
+            console.error('FileReader error:', err);
         };
         reader.readAsDataURL(file);
     });
 
-    if (saveCropButton) {
-        saveCropButton.addEventListener('click', () => {
-            if (!cropperInstance || !croppedDataInput) return;
-            try {
-                const canvas = cropperInstance.getCroppedCanvas({});
-                croppedDataInput.value = canvas.toDataURL('image/jpeg', 0.8);
-                hideModal();
-            } catch (error) {
-                console.error('Error getting cropped canvas:', error);
-                hideModal();
-            }
-        });
-    }
+    aspectRatioSelect?.addEventListener('change', () => {
+        if (!cropperInstance) return;
+        cropperInstance.setAspectRatio(parseAspectRatio(aspectRatioSelect.value));
+    });
 
-    if (cancelCropButton) {
-        cancelCropButton.addEventListener('click', () => {
+    saveCropButton?.addEventListener('click', () => {
+        if (!cropperInstance || !croppedDataInput) return;
+        try {
+            const canvas = cropperInstance.getCroppedCanvas({ width: 300, height: 300 });
+            croppedDataInput.value = canvas.toDataURL('image/jpeg', 0.85);
             hideModal();
-            if (imageUploadInput) imageUploadInput.value = ''; // Clear input for re-upload
-        });
-    }
+        } catch (error) {
+            console.error('Error getting cropped canvas:', error);
+            hideModal();
+        }
+    });
+
+    cancelCropButton?.addEventListener('click', () => {
+        hideModal();
+        imageUploadInput.value = '';
+    });
 }
 
-// ===================================================================
-// 3. MAIN APP INITIALIZATION
-// ===================================================================
-
-/**
- * Handles the initial page loading overlay animation.
- */
 function initLoadingOverlay() {
     const loadingOverlay = document.querySelector('#loading-overlay');
-    if (loadingOverlay) {
-        // Fast, smooth fade-out once DOM is loaded
-        loadingOverlay.classList.add('fade-out');
-        setTimeout(() => {
-            loadingOverlay.classList.add('hidden');
-        }, 180);
-    }
+    if (!loadingOverlay) return;
+    loadingOverlay.classList.add('fade-out');
+    setTimeout(() => {
+        loadingOverlay.classList.add('hidden');
+    }, 180);
 }
 
-
 document.addEventListener('DOMContentLoaded', () => {
-
-    // 3.1. General UI Initializations
     initLoadingOverlay();
     initMenu();
     initSmoothScroll();
-
-    // 3.2. Feature-Specific Initializations
+    initParallax();
     initForms();
     initCropper();
 });

@@ -5,6 +5,7 @@
 {% block title %}My To-Do List{% endblock %}
 
 {% block content %}
+    <section class="tasks-index-container">
         <div class="index-header-bar">
             <h1>My Tasks</h1>
             <a class="form-create" href="{{ url_for('tasks.new_task') }}">+ New Task</a>
@@ -23,42 +24,45 @@
                             <th class="actions-col">Actions</th>
                         </tr>
                     </thead>
-                <tbody>
-                {% for task in user_tasks %}
-                    <tr class="{% if task.completed %}completed{% endif %}">
-                        <td>
-                            <form action="{{ url_for('tasks.complete_task', task_id=task.id) }}" method="POST">
-                                <input type="checkbox"
-                                    name="completed"
-                                    value="True"
-                                    {% if task.completed %}checked{% endif %}
-                                    onchange="this.form.submit()">
-                            </form>
-                        </td>
+                    <tbody>
+                    {% for task in user_tasks %}
+                        <tr class="{% if task.completed %}completed{% endif %}">
+                            <td class="done-col">
+                                <form action="{{ url_for('tasks.complete_task', task_id=task.id) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="checkbox"
+                                           name="completed"
+                                           value="True"
+                                           aria-label="Mark {{ task.title }} as {{ 'incomplete' if task.completed else 'complete' }}"
+                                           {% if task.completed %}checked{% endif %}
+                                           onchange="this.form.submit()">
+                                </form>
+                            </td>
 
-                        <td class="title-col">
-                            {{ task.title }}
-                            <span class="created-date"> (Created: <time datetime="{{ task.date_posted.isoformat() }}">{{ task.date_posted.strftime('%b %d') }}</time>)</span>
-                        </td>
+                            <td class="title-col">
+                                {{ task.title }}
+                                <span class="created-date"> (Created: <time datetime="{{ task.date_posted.isoformat() }}">{{ task.date_posted.strftime('%b %d') }}</time>)</span>
+                            </td>
 
-                        <td class="details-col">
-                            {{ task.content }}
-                        </td>
+                            <td class="details-col">
+                                {{ task.content }}
+                            </td>
 
-                        <td class="actions-col">
-                            <form action="{{ url_for('tasks.delete_task', task_id=task.id) }}" method="POST" style="display: inline;">
-                                <button type="submit"
-                                        onclick="return confirm('Are you sure you want to delete this task?')"
-                                        class="delete-btn">
-                                    Delete
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                            <td class="actions-col">
+                                <form action="{{ url_for('tasks.delete_task', task_id=task.id) }}" method="POST" class="inline-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit"
+                                            onclick="return confirm('Are you sure you want to delete this task?')"
+                                            class="delete-btn">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% else %}
             <div class="empty-state-card">
                 <p>You have no active tasks! <a href="{{ url_for('tasks.new_task') }}">Create your first task</a> to get started.</p>

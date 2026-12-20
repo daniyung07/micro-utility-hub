@@ -1,87 +1,103 @@
-# app/__init__.py
+"""Application factory and extension initialization."""
 
-import os  # <--- Ensure os is imported
 import datetime
-from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
+
+from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_migrate import Migrate
-from werkzeug.security import generate_password_hash, check_password_hash
-from dotenv import load_dotenv
+from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect
 
-# Globally initialize extensions
+from .config import Config, resolve_database_uri
+
 db = SQLAlchemy()
 login_manager = LoginManager()
 migrate = Migrate()
-basedir = os.path.abspath(os.path.dirname(__file__))
-load_dotenv(os.path.join(basedir, '..', '.env'))
+csrf = CSRFProtect()
 
 
-def create_app():
+def create_app(test_config: dict | None = None) -> Flask:
+    """Create and configure the Flask application instance."""
     app = Flask(__name__)
+    app.config.from_object(Config)
 
+    if test_config is not None:
+        app.config.update(test_config)
 
-    # Configuration
-    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'default-dev-key')
+    if 'SQLALCHEMY_DATABASE_URI' not in app.config:
+        app.config['SQLALCHEMY_DATABASE_URI'] = resolve_database_uri(logger=app.logger)
 
-    # Handle PostgreSQL URL dialect fix (Render/Heroku use postgres:// which SQLAlchemy 2.0 rejects)
-    db_url = os.environ.get('DATABASE_URL', 'sqlite:///data.db')
-    if db_url and db_url.startswith('postgres://'):
-        db_url = db_url.replace('postgres://', 'postgresql://', 1)
-
-    # Verify database connectivity; if remote host is dead/expired, fallback to SQLite to prevent crashing
-    if db_url and not db_url.startswith('sqlite:'):
-        try:
-            from sqlalchemy import create_engine
-            test_engine = create_engine(db_url)
-            with test_engine.connect():
-                pass
-            test_engine.dispose()
-        except Exception as e:
-            app.logger.warning(f"DATABASE_URL is unreachable ({e}). Falling back to local SQLite.")
-            db_url = 'sqlite:///data.db'
-
-    app.config['SQLALCHEMY_DATABASE_URI'] = db_url
-
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    # --- RESTORED: Initialize extensions with the app ---
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
+    login_manager.login_message_category = 'info'
     migrate.init_app(app, db)
-    # --- END RESTORED ---
+    csrf.init_app(app)
 
-    # --- Database Initialization ---
-    from . import models
+    from . import models  # noqa: F401 - ensure models are registered before create_all
+
     with app.app_context():
-        # NOTE: db.create_all() only creates tables if they don't exist.
-        # For a new PostgreSQL DB, this will create your tables.
         db.create_all()
 
-        # --- Register Blueprints (MUST BE LAST) ---
+    @app.context_processor
+    def inject_globals():
+        return {'current_year': datetime.datetime.now(datetime.timezone.utc).year}
 
-    # 1. Import all blueprints
+    register_blueprints(app)
+    register_error_handlers(app)
+
+    return app
+
+
+def register_blueprints(app: Flask) -> None:
+    """Register all feature blueprints with centralized URL prefixes."""
     from .blueprints.main.routes import main as main_bp
     from .blueprints.auth.routes import auth as auth_bp
     from .blueprints.blog.routes import blog as blog_bp
     from .blueprints.tasks.routes import tasks as tasks_bp
     from .blueprints.shortener.routes import short as shortener_bp
+    from .blueprints.downloader.routes import downloader as downloader_bp
 
-    # 2. Register all blueprints (Only once for each)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix='/auth')
     app.register_blueprint(blog_bp, url_prefix='/blog')
     app.register_blueprint(tasks_bp, url_prefix='/tasks')
     app.register_blueprint(shortener_bp, url_prefix='/links')
+    app.register_blueprint(downloader_bp, url_prefix='/downloader')
 
-    return app
+
+def register_error_handlers(app: Flask) -> None:
+    """Register clean HTML error pages for common HTTP error codes."""
+
+    @app.errorhandler(404)
+    def not_found_error(_error):
+        return render_template(
+            'error.html',
+            title='Page Not Found',
+            status_code=404,
+            heading='Page Not Found',
+            message="The page or resource you're looking for doesn't exist or was moved.",
+        ), 404
+
+    @app.errorhandler(500)
+    def internal_error(_error):
+        db.session.rollback()
+        return render_template(
+            'error.html',
+            title='Server Error',
+            status_code=500,
+            heading='Something Went Wrong',
+            message='An unexpected error occurred on the server. Please try again shortly.',
+        ), 500
 
 
-# User Loader (CRITICAL: Must be able to access the User model)
-from .models import User
+from .models import User  # noqa: E402
 
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    try:
+        parsed_id = int(user_id)
+    except (TypeError, ValueError):
+        return None
+    return db.session.get(User, parsed_id)

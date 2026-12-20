@@ -1,0 +1,146 @@
+<!--downloader.html-->
+
+{% extends "base.html" %}
+
+{% block title %}Universal Media Downloader{% endblock %}
+
+{% block content %}
+    <section class="downloader-container">
+        <div class="downloader-hero parallax-hero-card" data-parallax-card>
+            <div class="parallax-hero-media downloader-hero-media" aria-hidden="true"></div>
+            <div class="parallax-hero-scrim" aria-hidden="true"></div>
+            <div class="parallax-hero-body">
+                <div class="downloader-hero-badge">
+                    <span>⚡</span> High-Speed Media Downloader
+                </div>
+                <h1>Universal Downloader</h1>
+                <p>Download HD video and crisp audio streams from YouTube, Shorts, TikTok, Instagram, Facebook, X, Vimeo, and SoundCloud.</p>
+                <div class="platform-badges">
+                    <span class="platform-pill">🔴 YouTube &amp; Shorts</span>
+                    <span class="platform-pill">📱 TikTok</span>
+                    <span class="platform-pill">📸 Instagram</span>
+                    <span class="platform-pill">📘 Facebook</span>
+                    <span class="platform-pill">✖️ X / Twitter</span>
+                    <span class="platform-pill">🎬 Vimeo</span>
+                    <span class="platform-pill">🎵 SoundCloud</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="downloader-input-card">
+            <form method="POST" action="{{ url_for('downloader.download') }}" id="downloader-fetch-form">
+                {{ form.hidden_tag() }}
+                <div class="form-group">
+                    {{ form.youtube_url.label(class="form-label") }}
+                    <div class="url-input-row">
+                        {{ form.youtube_url(class="form-input", placeholder="Paste video link here (e.g. https://youtube.com/shorts/...)", id="media-url-input") }}
+                        <button type="button" class="btn btn-secondary btn-icon-label" id="clear-url-btn" title="Clear URL">Clear</button>
+                    </div>
+                    {% for error in form.youtube_url.errors %}
+                        <span class="error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+                <div class="downloader-form-actions">
+                    <a href="{{ url_for('downloader.my_files') }}" class="btn btn-secondary">View Saved Files</a>
+                    <button type="submit" class="btn btn-primary" id="fetch-options-btn">
+                        <span>🔍</span> {{ form.submit.label.text }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {% if media_info and media_info.options %}
+            <div class="downloader-options-card" id="options-card">
+                <div class="video-preview-header">
+                    {% if media_info.thumbnail %}
+                        <img src="{{ media_info.thumbnail }}" alt="Thumbnail for {{ media_info.title }}" class="video-thumbnail" referrerpolicy="no-referrer">
+                    {% else %}
+                        <div class="video-thumbnail video-thumbnail-fallback" aria-hidden="true">🎬</div>
+                    {% endif %}
+                    <div class="video-meta-details">
+                        <h2>{{ media_info.title }}</h2>
+                        <div class="video-submeta">
+                            {% if media_info.uploader %}
+                                <span>By <strong>{{ media_info.uploader }}</strong></span>
+                            {% endif %}
+                            {% if media_info.duration_str %}
+                                <span class="meta-pill">⏱ {{ media_info.duration_str }}</span>
+                            {% endif %}
+                            <span class="meta-pill">{{ media_info.options | length }} formats available</span>
+                        </div>
+                    </div>
+                </div>
+
+                <script id="stream-data" type="application/json">
+                    {{ media_info.options | tojson }}
+                </script>
+
+                <div class="quality-row">
+                    <label for="quality-select" class="quality-label">Select Quality:</label>
+
+                    <select id="quality-select" class="form-input quality-select">
+                        {% for option in media_info.options %}
+                            <option value="{{ loop.index0 }}">
+                                {{ option.resolution }}{% if option.size_mb > 0 %} (~{{ option.size_mb }} MB){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <button type="button" class="btn btn-primary" id="main-download-button">
+                        <span>📥</span> Start Download
+                    </button>
+                </div>
+
+                <div class="inline-alert inline-alert-error" id="download-error-banner" role="alert" style="display: none;"></div>
+
+                <div class="progress-card" id="progress-container-main" style="display: none;">
+                    <div class="progress-header">
+                        <span id="progress-status-text">Preparing stream...</span>
+                        <span id="progress-percent-badge">0%</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progress-bar-main" style="width: 0%;"></div>
+                    </div>
+
+                    <div class="progress-meta">
+                        <div class="progress-meta-items">
+                            <span class="meta-item" id="progress-speed">⚡ Speed: Initializing...</span>
+                            <span class="meta-item" id="progress-eta" style="display: none;">⏱ ETA: --</span>
+                        </div>
+                        <button type="button" class="btn btn-danger btn-compact" id="cancel-main">
+                            ✕ Cancel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ready-card" id="ready-card-main" style="display: none;">
+                    <div class="ready-emoji" aria-hidden="true">🎉</div>
+                    <h3>Your File is Ready!</h3>
+                    <p id="ready-filename-text">Click below to save the file directly to your device.</p>
+                    <div class="ready-actions">
+                        <a href="#" id="final-download-btn" class="btn btn-success">
+                            <span>💾</span> Save to Device
+                        </a>
+                        <a href="{{ url_for('downloader.my_files') }}" class="btn btn-secondary">
+                            Open My Downloads
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% elif media_info and not media_info.options %}
+            <div class="tip-banner tip-banner-error">
+                <strong>⚠️ No Downloadable Streams:</strong> Could not retrieve downloadable streams for this link. Try another link or check if the post is private or geo-blocked.
+            </div>
+        {% endif %}
+
+        <div class="tip-banner">
+            <strong>💡 Tip:</strong>
+            If a platform returns an anti-bot or login wall from a cloud IP, configure <code>PROXY_URL</code> or <code>YOUTUBE_COOKIES_BASE64</code> in your server environment. Saved media is stored securely per account in <a href="{{ url_for('downloader.my_files') }}">My Downloads</a>.
+        </div>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/downloader.js') }}" defer></script>
+{% endblock %}

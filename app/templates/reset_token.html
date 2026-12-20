@@ -19,7 +19,7 @@
                     <button type="button" class="password-toggle" data-target="reset-password-field" aria-label="Toggle password visibility">👁️</button>
                 </div>
                 {% for error in form.password.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -30,7 +30,7 @@
                     <button type="button" class="password-toggle" data-target="reset-confirm-password-field" aria-label="Toggle password visibility">👁️</button>
                 </div>
                 {% for error in form.confirm_password.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 

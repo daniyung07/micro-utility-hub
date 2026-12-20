@@ -5,10 +5,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Micro-Hub | {% block title %}Page Title{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232563eb'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M36 10L16 36h14l-2 18 20-26H34l2-18z' fill='%23fff'/%3E%3C/svg%3E">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 
     {% block head_extra %}{% endblock %}
@@ -18,25 +19,33 @@
         <div class="spinner"></div>
     </div>
 
+    <!-- Ambient multi-layer parallax backdrop -->
+    <div class="parallax-viewport" aria-hidden="true">
+        <div class="parallax-layer parallax-bg-img" data-parallax-speed="0.12" data-parallax-depth="10"></div>
+        <div class="parallax-layer parallax-orb parallax-orb-blue" data-parallax-speed="0.22" data-parallax-depth="24"></div>
+        <div class="parallax-layer parallax-orb parallax-orb-green" data-parallax-speed="-0.16" data-parallax-depth="18"></div>
+        <div class="parallax-layer parallax-grid" data-parallax-speed="0.06" data-parallax-depth="6"></div>
+    </div>
+
     <header id="app-header" role="banner">
         <a href="{{ url_for('main.home') }}" class="brand-logo" aria-label="Micro-Hub Home">
             <span style="font-size: 1.25rem;">⚡</span>
-            <span style="font-weight: 700; font-size: 1.05rem; letter-spacing: -0.3px;">Micro-Hub</span>
+            <span>Micro-Hub</span>
         </a>
 
         <div id="fireworks-controls">
-            <button id="toggleColorButton" class="icon-btn" aria-label="Switch Theme" title="Toggle Theme (Dark / Light)">
+            <button id="toggleColorButton" type="button" class="icon-btn" aria-label="Switch Theme" title="Toggle Theme (Dark / Light)">
                 <span role="img" aria-hidden="true">🔦</span>
             </button>
-            <button id="gravityToggleButton" class="icon-btn" aria-label="Toggle Fireworks Gravity" title="Toggle Gravity Physics">
+            <button id="gravityToggleButton" type="button" class="icon-btn" aria-label="Toggle Fireworks Gravity" title="Toggle Gravity Physics">
                 <span role="img" aria-hidden="true">⚙️</span>
             </button>
-            <button id="toggleFireworksButton" class="icon-btn" aria-label="Turn off fireworks animation" title="Toggle Ambient Animation">
+            <button id="toggleFireworksButton" type="button" class="icon-btn" aria-label="Turn off fireworks animation" title="Toggle Ambient Animation">
                 <span role="img" aria-hidden="true">🎆</span>
             </button>
         </div>
 
-        <button class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-overlay">
+        <button type="button" class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-overlay">
             <span></span><span></span><span></span>
         </button>
 
@@ -49,11 +58,12 @@
                     <li><a href="{{ url_for('blog.blog_index') }}" class="{{ 'active' if active_page == 'blog' else '' }}">Blog</a></li>
                     <li><a href="{{ url_for('tasks.index') }}" class="{{ 'active' if active_page == 'tasks' else '' }}">Tasks</a></li>
                     <li><a href="{{ url_for('shortener.create') }}" class="{{ 'active' if active_page == 'shortener' else '' }}">Shortener</a></li>
-                    {# Deleted Chatbot Desktop Nav Link #}
+                    <li><a href="{{ url_for('downloader.download') }}" class="{{ 'active' if active_page == 'downloader' else '' }}">Downloader</a></li>
+                    <li><a href="{{ url_for('downloader.my_files') }}" class="{{ 'active' if active_page == 'my_files' else '' }}">Downloads</a></li>
                     <li class="nav-divider" aria-hidden="true">|</li>
                     <li><a href="{{ url_for('auth.user_profile', username=current_user.username) }}" class="{{ 'active' if active_page == 'profile' else '' }}">Profile</a></li>
                     <li class="user-info" aria-live="polite">
-                        Welcome, <strong>{{ current_user.username }}</strong>
+                        <strong>{{ current_user.username }}</strong>
                         <a href="{{ url_for('auth.logout') }}">Logout</a>
                     </li>
                 {% else %}
@@ -73,7 +83,8 @@
                     <li><a href="{{ url_for('blog.blog_index') }}" class="{{ 'active' if active_page == 'blog' else '' }}">Blog</a></li>
                     <li><a href="{{ url_for('tasks.index') }}" class="{{ 'active' if active_page == 'tasks' else '' }}">Tasks</a></li>
                     <li><a href="{{ url_for('shortener.create') }}" class="{{ 'active' if active_page == 'shortener' else '' }}">Shortener</a></li>
-                    {# Deleted Chatbot Mobile Nav Link #}
+                    <li><a href="{{ url_for('downloader.download') }}" class="{{ 'active' if active_page == 'downloader' else '' }}">Downloader</a></li>
+                    <li><a href="{{ url_for('downloader.my_files') }}" class="{{ 'active' if active_page == 'my_files' else '' }}">My Downloads</a></li>
                     <li><a href="{{ url_for('auth.user_profile', username=current_user.username) }}" class="{{ 'active' if active_page == 'profile' else '' }}">Profile</a></li>
                     <li class="user-info" aria-live="polite">
                         <p>Welcome, <strong>{{ current_user.username }}</strong></p>
@@ -106,20 +117,15 @@
     </main>
 
     <footer id="app-footer" role="contentinfo">
-        <p>&copy; 2025 Micro-Utility Hub | Built with Flask & SQLAlchemy</p>
+        <p>&copy; {{ current_year }} Micro-Utility Hub | Built with Flask &amp; SQLAlchemy</p>
     </footer>
 
     <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
     <div id="message-box" aria-live="polite"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-
-    {# Deleted Chatbot Widget HTML Block #}
-
     <script type="module" src="{{ url_for('static', filename='js/app.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/fireworks.js') }}" defer></script>
-
-    {# Deleted Chatbot Inline JS Block #}
 
     {% block scripts %}{% endblock %}
 </body>

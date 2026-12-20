@@ -16,7 +16,7 @@
                 {{ form.title.label(class="form-label") }}
                 {{ form.title(class="form-input", placeholder="e.g., Finish Flask Project Documentation") }}
                 {% for error in form.title.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -24,7 +24,7 @@
                 {{ form.content.label(class="form-label") }}
                 {{ form.content(class="form-input", rows=5, placeholder="Detailed description of the work...") }}
                 {% for error in form.content.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 

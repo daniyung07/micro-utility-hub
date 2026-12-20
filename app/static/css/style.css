@@ -2,6 +2,7 @@
 /* 1. ROOT VARIABLES & THEME DEFINITIONS (BLUE, GREEN & WHITE SUITE)   */
 /* =================================================================== */
 :root {
+    color-scheme: dark;
     /* Brand Palette: Vibrant Blue, Emerald Green & Crisp White */
     --blue-50: #eff6ff;
     --blue-100: #dbeafe;
@@ -170,7 +171,7 @@ canvas#fireworksCanvas {
 /* Header (Modern Sticky Dock) */
 #app-header {
     width: calc(100% - 32px);
-    max-width: 1120px;
+    max-width: 1240px;
     margin: 14px auto 0;
     border: 1px solid var(--border-color);
     padding: 10px 18px;
@@ -178,7 +179,7 @@ canvas#fireworksCanvas {
     justify-content: space-between;
     align-items: center;
     z-index: 100;
-    gap: 14px;
+    gap: 12px;
     position: sticky;
     top: 14px;
     background: var(--nav-bg);
@@ -194,6 +195,8 @@ canvas#fireworksCanvas {
     gap: 8px;
     text-decoration: none;
     color: var(--text-color);
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: transform 0.2s ease;
 }
 .brand-logo:hover {
@@ -273,17 +276,20 @@ canvas#fireworksCanvas {
     list-style: none;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
 }
 .desktop-nav li {
-    font-size: 0.9rem;
+    font-size: 0.87rem;
+    white-space: nowrap;
 }
 .desktop-nav a {
     color: var(--text-muted);
     text-decoration: none;
-    padding: 7px 13px;
+    padding: 6px 10px;
     border-radius: 8px;
     font-weight: 500;
+    white-space: nowrap;
+    display: inline-block;
     transition: all 0.2s ease;
 }
 .desktop-nav a:hover {
@@ -589,13 +595,18 @@ canvas#fireworksCanvas {
     background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     border: 1px solid rgba(16, 185, 129, 0.4);
 }
-.flashes .flash-error {
+.flashes .flash-error,
+.flashes .flash-danger {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
     border: 1px solid rgba(239, 68, 68, 0.4);
 }
 .flashes .flash-info {
     background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
     border: 1px solid rgba(14, 165, 233, 0.4);
+}
+.flashes .flash-warning {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    border: 1px solid rgba(245, 158, 11, 0.4);
 }
 
 /* =================================================================== */
@@ -803,8 +814,13 @@ canvas#fireworksCanvas {
 
 .modules-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+}
+@media (max-width: 680px) {
+    .modules-grid {
+        grid-template-columns: 1fr;
+    }
 }
 .module-card {
     background: var(--card-bg);
@@ -1168,13 +1184,19 @@ canvas#fireworksCanvas {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    padding: 3px 10px;
+    padding: 4px 10px;
+    min-width: 118px;
+    text-align: center;
     border-radius: 999px;
     background: rgba(37, 99, 235, 0.15);
     color: #60a5fa;
     border: 1px solid rgba(37, 99, 235, 0.3);
     flex-shrink: 0;
     margin-top: 2px;
+}
+.bullet-text {
+    flex: 1;
+    min-width: 0;
 }
 
 /* Public Profile & Profile Settings */
@@ -1304,6 +1326,7 @@ canvas#fireworksCanvas {
 /* 9. LIGHT MODE OVERRIDES (CRISP WHITE WITH BLUE & GREEN ACCENTS)     */
 /* =================================================================== */
 body.light-mode {
+    color-scheme: light;
     background-color: #f8fafc;
     background-image: 
         radial-gradient(at 10% 15%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
@@ -1512,7 +1535,7 @@ body.light-mode #aspect-ratio-select option {
 /* 10. RESPONSIVE DESIGN (TABLETS & MOBILE PHONES)                    */
 /* =================================================================== */
 
-@media (max-width: 950px) {
+@media (max-width: 1080px) {
     #app-header {
         padding: 10px 16px;
         gap: 12px;
@@ -1591,5 +1614,620 @@ body.light-mode #aspect-ratio-select option {
     .cropper-buttons button, #aspect-ratio-select {
         width: 100%;
         max-width: none;
+    }
+}
+
+/* =================================================================== */
+/* 11. NANO BANANA PARALLAX, DOWNLOADER & REFINEMENTS                  */
+/* =================================================================== */
+
+.inline-form {
+    display: inline;
+}
+
+.btn-success {
+    background: var(--success-gradient);
+    color: #ffffff;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+.btn-success:hover {
+    background: var(--success-gradient-hover);
+    transform: translateY(-1px);
+    color: #ffffff;
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    color: #ffffff;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+.btn-danger:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    transform: translateY(-1px);
+    color: #ffffff;
+}
+
+.btn-compact {
+    padding: 6px 14px;
+    font-size: 0.86rem;
+    width: auto;
+}
+
+/* Ambient Fixed Parallax Backdrop */
+.parallax-viewport {
+    position: fixed;
+    inset: -6%;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.parallax-layer {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.parallax-bg-img {
+    background: url('../img/hub_parallax_hero.jpg') center / cover no-repeat;
+    opacity: 0.24;
+    filter: saturate(1.1);
+}
+
+.parallax-orb {
+    border-radius: 50%;
+    filter: blur(85px);
+}
+
+.parallax-orb-blue {
+    width: 44vw;
+    height: 44vw;
+    max-width: 560px;
+    max-height: 560px;
+    top: 4%;
+    left: -6%;
+    inset: 4% auto auto -6%;
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.34), transparent 70%);
+}
+
+.parallax-orb-green {
+    width: 40vw;
+    height: 40vw;
+    max-width: 500px;
+    max-height: 500px;
+    inset: auto -4% 2% auto;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.26), transparent 70%);
+}
+
+.parallax-grid {
+    background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: 0.7;
+}
+
+/* Parallax Hero Cards (Home & Downloader) */
+.parallax-hero-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    padding: 44px 32px;
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    box-shadow: 0 18px 42px rgba(9, 13, 22, 0.45);
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.parallax-hero-media {
+    position: absolute;
+    inset: -14px;
+    background: url('../img/hub_parallax_hero.jpg') center / cover no-repeat;
+    transform: scale(1.04);
+    transition: transform 0.25s ease-out;
+    z-index: 0;
+}
+
+.downloader-hero-media {
+    background-image: url('../img/downloader_parallax_wave.jpg');
+}
+
+.parallax-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(9, 13, 22, 0.76) 0%, rgba(15, 23, 42, 0.56) 55%, rgba(5, 150, 105, 0.22) 100%);
+    z-index: 1;
+}
+
+.parallax-hero-body {
+    position: relative;
+    z-index: 2;
+}
+
+.parallax-hero-card .hero-badge,
+.parallax-hero-card .downloader-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #bae6fd;
+    margin-bottom: 14px;
+    backdrop-filter: blur(8px);
+}
+
+.parallax-hero-card h1 {
+    font-size: 2.25rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #ffffff 35%, #7dd3fc 75%, #6ee7b7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.parallax-hero-card p {
+    font-size: 1.04rem;
+    color: #e2e8f0;
+    max-width: 640px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+.hero-cta-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.parallax-hero-card .btn-secondary {
+    background: rgba(15, 23, 42, 0.68);
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+}
+.parallax-hero-card .btn-secondary:hover {
+    background: rgba(30, 41, 59, 0.9);
+    color: #ffffff;
+}
+
+/* Module Icon Color Tokens */
+.module-icon-emerald {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.28);
+}
+.module-icon-blue {
+    background: rgba(37, 99, 235, 0.14);
+    color: #60a5fa;
+    border-color: rgba(37, 99, 235, 0.28);
+}
+.module-icon-green {
+    background: rgba(5, 150, 105, 0.14);
+    color: #10b981;
+    border-color: rgba(5, 150, 105, 0.28);
+}
+.module-icon-sky {
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.28);
+}
+
+.module-card-tilt {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Downloader Module Styles */
+.downloader-container {
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.platform-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.platform-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.68);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #f1f5f9;
+    backdrop-filter: blur(8px);
+}
+
+.downloader-input-card,
+.downloader-options-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.downloader-options-card {
+    margin-top: 24px;
+    border-color: rgba(59, 130, 246, 0.36);
+    animation: fadeIn 0.25s ease-out;
+}
+
+.url-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+.url-input-row .form-input {
+    flex: 1;
+}
+.btn-icon-label {
+    flex-shrink: 0;
+    width: auto;
+}
+
+.downloader-form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.video-preview-header {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.video-thumbnail {
+    width: 168px;
+    height: 96px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+    background: rgba(15, 23, 42, 0.5);
+}
+
+.video-thumbnail-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+}
+
+.video-meta-details {
+    flex: 1;
+    min-width: 220px;
+}
+
+.video-meta-details h2 {
+    margin: 0 0 8px;
+    padding: 0;
+    border: none;
+    font-size: 1.25rem;
+    color: var(--text-color);
+    line-height: 1.35;
+}
+
+.video-submeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.meta-pill {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.14);
+    color: var(--link-color);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.quality-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.quality-label {
+    font-weight: 600;
+    font-size: 0.94rem;
+    color: var(--text-color);
+    min-width: 112px;
+}
+
+.quality-select {
+    flex: 1;
+    min-width: 220px;
+    cursor: pointer;
+}
+
+.quality-select option {
+    background-color: #0f172a;
+    color: #f8fafc;
+}
+
+.inline-alert {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+.inline-alert-error {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+}
+
+.progress-card {
+    margin-top: 20px;
+    padding: 18px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid var(--border-color);
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 0.94rem;
+    margin-bottom: 10px;
+}
+
+#progress-percent-badge {
+    color: var(--link-color);
+    font-weight: 700;
+}
+
+.progress-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(148, 163, 184, 0.22);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb 0%, #38bdf8 50%, #10b981 100%);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.progress-meta-items {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.ready-card {
+    margin-top: 20px;
+    padding: 24px;
+    text-align: center;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.ready-emoji {
+    font-size: 2.2rem;
+    margin-bottom: 6px;
+}
+
+.ready-card h3 {
+    color: var(--text-color);
+    margin-bottom: 6px;
+}
+
+.ready-card p {
+    color: var(--text-muted);
+    margin-bottom: 16px;
+}
+
+.ready-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tip-banner {
+    margin-top: 22px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.tip-banner code {
+    background: rgba(15, 23, 42, 0.55);
+    color: #93c5fd;
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 0.84rem;
+}
+.tip-banner a {
+    color: var(--link-color);
+    font-weight: 600;
+}
+.tip-banner-error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.38);
+    color: #fecaca;
+}
+
+/* Downloads Table */
+.downloads-table .filename-col { width: 54%; }
+.downloads-table .size-col { width: 16%; text-align: center; }
+.downloads-table .actions-col { width: 30%; text-align: right; }
+.downloads-table .filename-cell {
+    word-break: break-word;
+    font-weight: 500;
+}
+.file-type-icon {
+    margin-right: 6px;
+}
+.downloads-table .size-cell {
+    text-align: center;
+    color: var(--link-color);
+    font-weight: 600;
+}
+.table-action-group {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.empty-emoji {
+    font-size: 2.6rem;
+    margin-bottom: 10px;
+}
+.back-link-row {
+    margin-top: 24px;
+}
+
+/* Error Page */
+.error-page-card {
+    max-width: 520px;
+    margin: 30px auto;
+    text-align: center;
+    padding: 36px 24px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+}
+.error-status-code {
+    font-size: 4rem;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 10px;
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.error-page-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+/* Light Mode Overrides for Parallax & Downloader */
+body.light-mode .parallax-bg-img {
+    opacity: 0.12;
+}
+body.light-mode .parallax-orb-blue {
+    background: radial-gradient(circle, rgba(37, 99, 235, 0.2), transparent 70%);
+}
+body.light-mode .parallax-orb-green {
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.18), transparent 70%);
+}
+body.light-mode .parallax-hero-card h1 {
+    background: linear-gradient(135deg, #ffffff 35%, #bae6fd 75%, #a7f3d0 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+body.light-mode .parallax-hero-card p {
+    color: #f1f5f9;
+}
+body.light-mode .downloader-input-card,
+body.light-mode .downloader-options-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+body.light-mode .quality-select option {
+    background-color: #ffffff;
+    color: #0f172a;
+}
+body.light-mode .progress-card {
+    background: #f8fafc;
+}
+body.light-mode .inline-alert-error,
+body.light-mode .tip-banner-error {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fca5a5;
+}
+body.light-mode .tip-banner {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #334155;
+}
+body.light-mode .tip-banner code {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+@media (max-width: 768px) {
+    .parallax-hero-card {
+        padding: 30px 20px;
+    }
+    .parallax-hero-card h1 {
+        font-size: 1.7rem;
+    }
+    .url-input-row,
+    .quality-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .video-thumbnail {
+        width: 100%;
+        height: 170px;
+    }
+    .table-action-group {
+        justify-content: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .parallax-layer,
+    .parallax-hero-media,
+    .module-card-tilt {
+        transition: none !important;
+        transform: none !important;
     }
 }

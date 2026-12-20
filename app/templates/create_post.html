@@ -16,7 +16,7 @@
                 {{ form.title.label(class="form-label") }}
                 {{ form.title(class="form-input", placeholder="Enter an informative post title...") }}
                 {% for error in form.title.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 
@@ -24,7 +24,7 @@
                 {{ form.content.label(class="form-label") }}
                 {{ form.content(class="form-input", rows=10, placeholder="Write your post content, ideas, or documentation here...") }}
                 {% for error in form.content.errors %}
-                    <span class="error">[{{ error }}]</span>
+                    <span class="error">{{ error }}</span>
                 {% endfor %}
             </div>
 

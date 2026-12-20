@@ -6,30 +6,51 @@
 
 {% block content %}
     <section class="dashboard-content">
-        <div class="dashboard-hero">
-            <span class="hero-badge">⚡ Unified Productivity Hub</span>
-            <h1>Welcome to Your Workspace</h1>
-            <p>Your secure cloud suite is ready. Organize your tasks, draft notes, and shorten trackable links with ease.</p>
+        <div class="dashboard-hero parallax-hero-card" data-parallax-card>
+            <div class="parallax-hero-media" aria-hidden="true"></div>
+            <div class="parallax-hero-scrim" aria-hidden="true"></div>
+            <div class="parallax-hero-body">
+                <span class="hero-badge">⚡ Unified Productivity Hub</span>
+                <h1>Welcome to Your Workspace</h1>
+                <p>Your secure cloud suite is ready. Organize your tasks, draft notes, shorten trackable links, and download YouTube &amp; web media seamlessly.</p>
+                <div class="hero-cta-row">
+                    <a href="{{ url_for('downloader.download') }}" class="btn btn-primary">Open Downloader &rarr;</a>
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('tasks.index') }}" class="btn btn-secondary">View Tasks</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary">Create Free Account</a>
+                    {% endif %}
+                </div>
+            </div>
         </div>
 
         <section class="dashboard-modules-section">
             <div class="section-header">
                 <h2>Productivity Modules</h2>
-                <span class="section-tag">Fast & Secure</span>
+                <span class="section-tag">Fast &amp; Secure</span>
             </div>
 
             <div class="modules-grid">
-                <a href="{{ url_for('blog.blog_index') }}" class="module-card">
-                    <div class="module-card-icon" style="background: rgba(37, 99, 235, 0.12); color: #3b82f6;">
+                <a href="{{ url_for('downloader.download') }}" class="module-card module-card-tilt" data-parallax-card>
+                    <div class="module-card-icon module-icon-emerald">
+                        <span>🎬</span>
+                    </div>
+                    <h3>Media Downloader</h3>
+                    <p>Fetch video and audio streams from YouTube, Shorts, TikTok, Instagram, Facebook, SoundCloud, and more.</p>
+                    <span class="module-card-link">Open Downloader &rarr;</span>
+                </a>
+
+                <a href="{{ url_for('blog.blog_index') }}" class="module-card module-card-tilt" data-parallax-card>
+                    <div class="module-card-icon module-icon-blue">
                         <span>📝</span>
                     </div>
-                    <h3>Blog & Notes</h3>
+                    <h3>Blog &amp; Notes</h3>
                     <p>Draft, format, and search your personal posts, guides, and project documentation.</p>
                     <span class="module-card-link">Open Notes &rarr;</span>
                 </a>
 
-                <a href="{{ url_for('tasks.index') }}" class="module-card">
-                    <div class="module-card-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
+                <a href="{{ url_for('tasks.index') }}" class="module-card module-card-tilt" data-parallax-card>
+                    <div class="module-card-icon module-icon-green">
                         <span>✔️</span>
                     </div>
                     <h3>Task Manager</h3>
@@ -37,8 +58,8 @@
                     <span class="module-card-link">Manage Tasks &rarr;</span>
                 </a>
 
-                <a href="{{ url_for('shortener.create') }}" class="module-card">
-                    <div class="module-card-icon" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8;">
+                <a href="{{ url_for('shortener.create') }}" class="module-card module-card-tilt" data-parallax-card>
+                    <div class="module-card-icon module-icon-sky">
                         <span>🔗</span>
                     </div>
                     <h3>URL Shortener</h3>
@@ -52,8 +73,8 @@
 
         <section class="dashboard-recent-section">
             <div class="section-header">
-                <h2>Recent Notes & Posts</h2>
-                <a href="{{ url_for('blog.new_post') }}" class="btn-small" style="text-decoration: none;">+ Write New</a>
+                <h2>Recent Notes &amp; Posts</h2>
+                <a href="{{ url_for('blog.new_post') }}" class="btn-small">+ Write New</a>
             </div>
 
             <div class="recent-posts-list">
