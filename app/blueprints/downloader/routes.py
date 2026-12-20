@@ -20,6 +20,7 @@ from app.forms import YouTubeDownloaderForm
 from .service import (
     fetch_media_options,
     format_friendly_error,
+    get_cookie_file,
     get_task_for_user,
     is_youtube_url,
     list_user_files,
@@ -46,7 +47,8 @@ def download():
             media_info = fetch_media_options(url, current_user.id, current_app)
             flash(f'Ready! Choose your download quality for "{media_info["title"]}".', 'info')
         except Exception as exc:
-            err_msg = format_friendly_error(str(exc), is_youtube=is_youtube_url(url))
+            has_cookies = bool(get_cookie_file(current_app)) if is_youtube_url(url) else False
+            err_msg = format_friendly_error(str(exc), is_youtube=is_youtube_url(url), has_cookies=has_cookies)
             flash(f'Notice: {err_msg}', 'error')
             current_app.logger.error('Downloader processing error: %s', exc)
 

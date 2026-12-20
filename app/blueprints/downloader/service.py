@@ -159,12 +159,19 @@ def format_eta(seconds: float | None) -> str:
     return f'{minutes}m {secs:02d}s' if minutes else f'{secs}s'
 
 
-def format_friendly_error(raw_error: str, *, is_youtube: bool = False) -> str:
+def format_friendly_error(raw_error: str, *, is_youtube: bool = False, has_cookies: bool = False) -> str:
     """Convert raw yt-dlp/network errors into clear, actionable user messages."""
     lower = raw_error.lower()
     if 'confirm your age' in lower or ('age' in lower and 'restrict' in lower):
         return 'This video is age-restricted. Provide authenticated cookies via YOUTUBE_COOKIES_BASE64 to access it.'
     if 'not a bot' in lower or "sign in to confirm you're not" in lower or 'sign in to confirm you’re not' in lower:
+        if has_cookies:
+            return (
+                'YouTube anti-bot restriction: YouTube still blocked this cloud server IP even though '
+                'cookies are configured (your YOUTUBE_COOKIES_BASE64 may be expired or invalidated from '
+                'another IP). Refresh YOUTUBE_COOKIES_BASE64 or add a residential PROXY_URL. '
+                'TikTok, Facebook, and SoundCloud work without a proxy.'
+            )
         return (
             'YouTube anti-bot restriction: YouTube blocks many cloud datacenter IPs. '
             'Configure PROXY_URL (or YOUTUBE_COOKIES_BASE64) in your environment variables '
@@ -781,7 +788,8 @@ def _download_worker(app, task_key: str, stream_entry: dict[str, Any], filepath:
         has_ffmpeg = bool(get_ffmpeg_dir())
 
         # Attempt cached direct stream first for speed & Invidious compatibility.
-        if video_url and not is_audio:
+        # Skip TikTok direct URLs because TikTok CDN rejects bare HTTP clients with 403.
+        if video_url and not is_audio and 'tiktok.com' not in source_url.lower():
             try:
                 app.logger.info('Starting direct stream download for %s', task_key)
                 actual_path = _download_direct_stream(video_url, audio_url, filepath, task_key, app)

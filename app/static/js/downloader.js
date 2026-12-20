@@ -137,6 +137,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         progressBar.style.width = '100%';
                         progressPercentBadge.textContent = '100%';
                         progressStatusText.textContent = 'Download Complete!';
+                        progressSpeed.textContent = '✅ Complete';
+                        progressEta.style.display = 'none';
+                        progressContainer.style.display = 'none';
 
                         readyCard.style.display = 'block';
                         if (data.download_name) {

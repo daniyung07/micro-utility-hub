@@ -328,6 +328,7 @@ class DownloaderSecurityAndLogicTests(BaseAppTestCase):
 
     def test_friendly_error_messages(self):
         self.assertIn('PROXY_URL', dl_service.format_friendly_error("Sign in to confirm you're not a bot"))
+        self.assertIn('expired', dl_service.format_friendly_error("Sign in to confirm you're not a bot", has_cookies=True))
         self.assertIn('PROXY_URL', dl_service.format_friendly_error('HTTP Error 403: Forbidden', is_youtube=True))
         self.assertIn('PROXY_URL', dl_service.format_friendly_error('The downloaded file is empty', is_youtube=True))
         self.assertIn('private', dl_service.format_friendly_error('Private video').lower())
