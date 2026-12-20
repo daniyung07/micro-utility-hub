@@ -79,24 +79,46 @@ def get_ffmpeg_dir() -> str | None:
     return _ffmpeg_dir_cache
 
 
+def _describe_cookie_content(content: str) -> tuple[bool, int]:
+    """Return (looks_like_netscape, cookie_line_count) without exposing secret values."""
+    lines = [line for line in content.splitlines() if line.strip() and not line.lstrip().startswith('#')]
+    netscape_rows = [line for line in lines if line.count('\t') >= 6]
+    return bool(netscape_rows), len(netscape_rows)
+
+
 def get_cookie_file(app) -> str | None:
-    """Resolve cookies from environment variables or untracked local files."""
+    """Resolve cookies from env vars or local files and return a writable copy for yt-dlp."""
     cookie_content = os.environ.get('YOUTUBE_COOKIES', '').strip()
     b64_content = os.environ.get('YOUTUBE_COOKIES_BASE64', '').strip()
+    source = 'YOUTUBE_COOKIES'
+
     if b64_content and not cookie_content:
+        source = 'YOUTUBE_COOKIES_BASE64'
         try:
             cookie_content = base64.b64decode(b64_content).decode('utf-8', errors='ignore').strip()
-        except Exception:
+        except Exception as exc:
+            app.logger.warning('Failed to decode YOUTUBE_COOKIES_BASE64: %s', type(exc).__name__)
             cookie_content = ''
 
     if cookie_content:
+        valid, row_count = _describe_cookie_content(cookie_content)
+        if not valid:
+            app.logger.warning(
+                'Cookie source %s is set (%d bytes) but does not look like valid Netscape format.',
+                source,
+                len(cookie_content),
+            )
+            return None
         cookie_path = os.path.join(tempfile.gettempdir(), 'micro_hub_yt_cookies.txt')
         with open(cookie_path, 'w', encoding='utf-8') as handle:
-            handle.write(cookie_content)
+            if not cookie_content.lstrip().startswith('# Netscape HTTP Cookie File'):
+                handle.write('# Netscape HTTP Cookie File\n')
+            handle.write(cookie_content + '\n')
         try:
             os.chmod(cookie_path, 0o600)
         except OSError:
             pass
+        app.logger.info('Using YouTube cookies from %s (%d entries).', source, row_count)
         return cookie_path
 
     candidate_paths = (
@@ -230,9 +252,9 @@ def extract_youtube_fallback(url: str, app) -> dict[str, Any] | None:
                 f'{instance}/api/v1/videos/{video_id}',
                 headers=HTTP_HEADERS,
                 proxies=proxies,
-                timeout=6,
+                timeout=3,
             )
-            if resp.status_code != 200:
+            if resp.status_code != 200 or 'json' not in resp.headers.get('content-type', '').lower():
                 continue
 
             payload = resp.json()
@@ -322,17 +344,28 @@ def _extract_with_yt_dlp(url: str, app) -> dict[str, Any]:
             raise ValueError('Could not retrieve video information.')
         return data
 
-    # Try default yt-dlp negotiation first, then mobile/VR clients known to work in cloud setups.
-    client_tiers: list[dict[str, Any] | None] = [
-        None,
-        {'player_client': ['android_vr', 'android']},
-        {'player_client': ['android_sdkless', 'android_vr', 'android'], 'player_skip': ['webpage', 'web']},
-        {'player_client': ['android'], 'player_skip': ['webpage', 'web']},
-    ]
+    has_cookies = bool(base_opts.get('cookiefile'))
+    if has_cookies:
+        client_tiers: list[tuple[dict[str, Any] | None, bool]] = [
+            (None, True),
+            ({'player_client': ['web_embedded', 'mweb', 'web']}, True),
+            ({'player_client': ['tv_embedded', 'web']}, True),
+            ({'player_client': ['android_vr', 'android']}, False),
+            ({'player_client': ['android_sdkless', 'android_vr']}, False),
+        ]
+    else:
+        client_tiers = [
+            (None, False),
+            ({'player_client': ['android_vr', 'android']}, False),
+            ({'player_client': ['android_sdkless', 'android_vr', 'android'], 'player_skip': ['webpage', 'web']}, False),
+            ({'player_client': ['android'], 'player_skip': ['webpage', 'web']}, False),
+        ]
 
     last_error: Exception | None = None
-    for tier in client_tiers:
+    for tier, use_cookies in client_tiers:
         opts = dict(base_opts)
+        if not use_cookies:
+            opts.pop('cookiefile', None)
         if tier is not None:
             opts['extractor_args'] = {'youtube': tier}
         try:
@@ -342,7 +375,12 @@ def _extract_with_yt_dlp(url: str, app) -> dict[str, Any]:
                 return data
         except Exception as exc:
             last_error = exc
-            app.logger.warning('YouTube extraction tier %s failed: %s', tier or 'default', exc)
+            app.logger.warning(
+                'YouTube extraction tier %s (cookies=%s) failed: %s',
+                tier or 'default',
+                use_cookies,
+                exc,
+            )
 
     fallback = extract_youtube_fallback(url, app)
     if fallback:
